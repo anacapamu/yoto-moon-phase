@@ -6,6 +6,7 @@
   "scripts": {
     "start": "wrangler dev",
     "deploy": "wrangler deploy",
+    "test": "node --test",
     "format": "prettier . --write",
     "check": "prettier . --check",
     "yoto:login": "node scripts/yoto-login.mjs",

@@ -9,6 +9,10 @@
 1. `npm run start`
 2. Visit http://localhost:8787/moon
 
+### Tests
+
+1. `npm test`
+
 ### Deploy to CloudFlare
 
 1. `npx wrangler login`
