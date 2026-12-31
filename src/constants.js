@@ -66,7 +66,7 @@ export const PHASES = [
       url: 'https://raw.githubusercontent.com/anacapamu/yoto-moon-phase-assets/main/icons/last_quarter_moon_symbol.png',
     },
     audio: {
-      url: 'https://raw.githubusercontent.com/anacapamu/yoto-moon-phase-assets/main/audio/last-quarter.mp3',
+      url: 'https://raw.githubusercontent.com/anacapamu/yoto-moon-phase-assets/main/audio/third-quarter.mp3',
     },
   },
   {
