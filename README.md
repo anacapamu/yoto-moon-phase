@@ -20,25 +20,40 @@
 
 ### Deploy to Yoto
 
-1. Get login
+1. Log in. This prints an `ACCESS_TOKEN`.
 
 ```
 export YOTO_CLIENT_ID="<client-id>"
 npm run yoto:login
 ```
 
-2. Upload MYO Cover
+2. Upload the MYO cover. This prints a `mediaUrl`.
 
 ```
-export COVER_IMAGE_URL="" // or export COVER_IMAGE_PATH=""
-node scripts/upload-myo-cover.mjs
+export YOTO_ACCESS_TOKEN="<ACCESS_TOKEN-from-step-1>"
+export COVER_IMAGE_URL="" # or export COVER_IMAGE_PATH=""
+npm run yoto:cover
 ```
 
-3. Create a streaming track (for the first time)
+3. Create the card
 
 ```
 export WORKER_BASE="https://<worker-domain>.workers.dev"
-export YOTO_ACCESS_TOKEN="<access-token-from-step-1>"
-export MEDIA_URL="<output-from-step-2>"
+export MEDIA_URL="<mediaUrl-from-step-2>"
 npm run yoto:create
 ```
+
+To overwrite an existing card instead of creating a new one, also set its ID before running step 3:
+
+```
+export YOTO_CARD_ID="<card-id>"
+```
+
+### Code Layout
+
+- `src/index.js`: routes
+- `src/moon.js`: moon phase calculation
+- `src/phases.js`: the 8 phases and their audio and icons
+- `src/assets.js`: where the audio and icons are hosted
+- `src/timezone.js`: local date and time shown in `/debug`
+- `scripts/`: Yoto login, cover upload and card creation

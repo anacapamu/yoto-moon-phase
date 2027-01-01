@@ -1,3 +1,5 @@
+import { PHASES } from './phases.js';
+
 // Moon phase from the Sun-Moon angle, using the largest terms of the series in
 // Jean Meeus, "Astronomical Algorithms" (chapters 25 and 47). Good to about 0.1 degrees.
 
@@ -48,4 +50,10 @@ export function phaseIndex(angle) {
 // Approximate days since the last new moon.
 export function moonAgeDays(angle) {
   return (angle / 360) * SYNODIC_DAYS;
+}
+
+export function getMoon(date) {
+  const angle = moonAngle(date);
+  const index = phaseIndex(angle);
+  return { index, phase: PHASES[index], ageDays: +moonAgeDays(angle).toFixed(2) };
 }

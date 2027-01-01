@@ -10,6 +10,7 @@
     "format": "prettier . --write",
     "check": "prettier . --check",
     "yoto:login": "node scripts/yoto-login.mjs",
+    "yoto:cover": "node scripts/upload-myo-cover.mjs",
     "yoto:create": "node scripts/create-streaming-card.mjs"
   },
   "devDependencies": {

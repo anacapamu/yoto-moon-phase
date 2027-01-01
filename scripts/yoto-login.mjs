@@ -1,55 +1,37 @@
-// Script returns ACCESS_TOKEN and REFRESH_TOKEN.
+// Prints an ACCESS_TOKEN and REFRESH_TOKEN.
+// Usage: YOTO_CLIENT_ID=... npm run yoto:login
 
-const clientId = process.env.YOTO_CLIENT_ID?.trim();
-if (!clientId) {
-  console.error('Missing YOTO_CLIENT_ID');
-  process.exit(1);
-}
+import { API_BASE, fail, postLoginForm, requireEnv } from './lib/yoto.js';
 
-const form = (o) => new URLSearchParams(o);
+const clientId = requireEnv('YOTO_CLIENT_ID');
 
 // Step 1: device code
-const codeRes = await fetch('https://login.yotoplay.com/oauth/device/code', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-  body: form({
-    client_id: clientId,
-    scope: 'profile offline_access openid',
-    audience: 'https://api.yotoplay.com',
-  }),
+const codeRes = await postLoginForm('/oauth/device/code', {
+  client_id: clientId,
+  scope: 'profile offline_access openid',
+  audience: API_BASE,
 });
-if (!codeRes.ok) {
-  console.error('Device code failed:', await codeRes.text());
-  process.exit(1);
-}
+if (!codeRes.ok) fail('Device code failed:', await codeRes.text());
 const code = await codeRes.json();
 console.log('Visit:', code.verification_uri, 'and enter code:', code.user_code);
 
-// Step 2: poll for token (confirm in browser first)
+// Step 2: poll until the login is confirmed in the browser
 let token;
 while (!token) {
-  const tRes = await fetch('https://login.yotoplay.com/oauth/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: form({
-      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-      device_code: code.device_code,
-      client_id: clientId,
-      audience: 'https://api.yotoplay.com',
-    }),
+  const res = await postLoginForm('/oauth/token', {
+    grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+    device_code: code.device_code,
+    client_id: clientId,
+    audience: API_BASE,
   });
-
-  if (tRes.ok) {
-    token = await tRes.json();
-    break;
+  const body = await res.json();
+  if (res.ok) {
+    token = body;
+  } else if (body.error === 'authorization_pending') {
+    await new Promise((resolve) => setTimeout(resolve, (code.interval || 5) * 1000));
+  } else {
+    fail('Token poll failed:', body);
   }
-  const j = await tRes.json();
-  if (j.error === 'authorization_pending') {
-    await new Promise((r) => setTimeout(r, (code.interval || 5) * 1000));
-    continue;
-  }
-  console.error('Token poll failed:', j);
-  process.exit(1);
 }
 
 console.log('\nACCESS_TOKEN=', token.access_token);

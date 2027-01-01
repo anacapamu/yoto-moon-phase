@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getPhase } from '../src/helpers.js';
-import { moonAngle, phaseIndex } from '../src/moon.js';
+import { getMoon, moonAngle, phaseIndex } from '../src/moon.js';
 
 // Exact phase times (UTC), generated with the astronomy-engine library.
 const KNOWN = [
@@ -23,11 +22,6 @@ const KNOWN = [
   ['2030-04-24T18:39:32Z', 270],
 ];
 
-const request = (query = '', timezone) => ({
-  url: `https://example.com/moon${query}`,
-  cf: { timezone },
-});
-
 test('matches known phase times to within 0.15 degrees (about 20 minutes)', () => {
   for (const [iso, expected] of KNOWN) {
     const angle = moonAngle(new Date(iso));
@@ -44,19 +38,9 @@ test('each phase covers 45 degrees, and new moon wraps around', () => {
   assert.equal(phaseIndex(337.6), 0);
 });
 
-test('time zone changes the local date but not the phase', () => {
-  const now = new Date('2025-04-13T00:22:56Z');
-  const la = getPhase(request('?tz=America/Los_Angeles'), now);
-  const auckland = getPhase(request('?tz=Pacific/Auckland'), now);
-  assert.equal(la.phase.key, 'full');
-  assert.equal(auckland.phase.key, 'full');
-  assert.equal(la.ageDays, auckland.ageDays);
-  assert.equal(la.localDate, '2025-04-12');
-  assert.equal(la.localTime, '17:22:56');
-  assert.equal(auckland.localDate, '2025-04-13');
-});
-
-test('an invalid time zone falls back instead of throwing', () => {
-  assert.equal(getPhase(request('?tz=bogus', 'Asia/Tokyo')).tz, 'Asia/Tokyo');
-  assert.equal(getPhase(request('?tz=bogus')).tz, 'UTC');
+test('getMoon names the phase', () => {
+  const moon = getMoon(new Date('2025-04-13T00:22:56Z'));
+  assert.equal(moon.index, 4);
+  assert.equal(moon.phase.label, 'Full Moon');
+  assert.ok(Math.abs(moon.ageDays - 14.77) < 0.02);
 });

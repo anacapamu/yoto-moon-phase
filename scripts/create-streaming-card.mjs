@@ -1,26 +1,20 @@
-const accessToken = process.env.YOTO_ACCESS_TOKEN?.trim();
-const workerBase = process.env.WORKER_BASE?.replace(/\/+$/, ''); // strip trailing slash
-const mediaUrl = process.env.MEDIA_URL?.trim();
+// Creates the Moon Phases card, or overwrites an existing one when YOTO_CARD_ID is set.
+// Usage: see "Deploy to Yoto" in README.md
 
-if (!accessToken) {
-  console.error('Missing YOTO_ACCESS_TOKEN (must be the ACCESS token)');
-  process.exit(1);
-}
-if (!workerBase) {
-  console.error('Missing WORKER_BASE (e.g. https://your-worker.subdomain.workers.dev)');
-  process.exit(1);
-}
+import { audioUrl, iconUrl } from '../src/assets.js';
+import { optionalEnv, requireAccessToken, requireEnv, yotoApi } from './lib/yoto.js';
 
-// Quick read to confirm token works before POSTing
-const mine = await fetch('https://api.yotoplay.com/content/mine', {
-  headers: { Authorization: `Bearer ${accessToken}` },
-});
-if (!mine.ok) {
-  console.error('Token cannot read /content/mine:', mine.status, await mine.text());
-  process.exit(1);
-}
+const token = requireAccessToken();
+const workerBase = requireEnv(
+  'WORKER_BASE',
+  'e.g. https://your-worker.subdomain.workers.dev'
+).replace(/\/+$/, '');
+const cardId = optionalEnv('YOTO_CARD_ID');
+// Updating replaces the whole card, so leaving out the cover could remove it.
+const mediaUrl = cardId
+  ? requireEnv('MEDIA_URL', 'needed when updating, to keep the cover')
+  : optionalEnv('MEDIA_URL');
 
-const title = 'Moon Phases';
 const description = `Learn About Moon Phases
 Explore how the moon changes shape in our sky and try a simple hands-on demo at home.
 
@@ -32,76 +26,60 @@ Tracks
 Features:
 - No AI voices`;
 
-const body = {
+const moonIcon = `${workerBase}/moon/icon.png`;
+
+const streamTrack = (key, title, trackUrl, icon) => ({
+  key,
+  type: 'stream',
+  format: 'mp3',
   title,
+  trackUrl,
+  display: { iconUrl16x16: icon },
+});
+
+const card = {
+  ...(cardId && { cardId }),
+  title: 'Moon Phases',
   content: {
     chapters: [
       {
         key: '01',
         title: 'Learn About Moon Phases',
         tracks: [
-          {
-            key: '01',
-            type: 'stream',
-            format: 'mp3',
-            title: 'Moon Tonight',
-            trackUrl: `${workerBase}/moon`,
-            display: { iconUrl16x16: `${workerBase}/moon/icon.png` },
-          },
-          {
-            key: '02',
-            type: 'stream',
-            format: 'mp3',
-            title: 'Intro to Moon Phases',
-            trackUrl:
-              'https://raw.githubusercontent.com/anacapamu/yoto-moon-phase-assets/main/audio/intro-to-moon-phases.mp3',
-            display: {
-              iconUrl16x16:
-                'https://raw.githubusercontent.com/anacapamu/yoto-moon-phase-assets/main/icons/crescent_moon.png',
-            },
-          },
-          {
-            key: '03',
-            type: 'stream',
-            format: 'mp3',
-            title: 'Create Moon Phases at Home',
-            trackUrl:
-              'https://raw.githubusercontent.com/anacapamu/yoto-moon-phase-assets/main/audio/moon-phase-lab.mp3',
-            display: {
-              iconUrl16x16:
-                'https://raw.githubusercontent.com/anacapamu/yoto-moon-phase-assets/main/icons/full_moon_with_face.png',
-            },
-          },
+          streamTrack('01', 'Moon Tonight', `${workerBase}/moon`, moonIcon),
+          streamTrack(
+            '02',
+            'Intro to Moon Phases',
+            audioUrl('intro-to-moon-phases'),
+            iconUrl('crescent_moon')
+          ),
+          streamTrack(
+            '03',
+            'Create Moon Phases at Home',
+            audioUrl('moon-phase-lab'),
+            iconUrl('full_moon_with_face')
+          ),
         ],
-        display: { iconUrl16x16: `${workerBase}/moon/icon.png` },
+        display: { iconUrl16x16: moonIcon },
       },
     ],
   },
   metadata: {
-    description: description,
+    description,
     cover: { imageL: mediaUrl },
   },
 };
 
-const resp = await fetch('https://api.yotoplay.com/content', {
+// Quick read to confirm the token works before changing anything
+await yotoApi('/content/mine', { token, action: 'Token check' });
+
+const result = await yotoApi('/content', {
+  token,
+  action: cardId ? 'Update' : 'Create',
   method: 'POST',
-  headers: {
-    Authorization: `Bearer ${accessToken}`,
-    'Content-Type': 'application/json',
-  },
-  body: JSON.stringify(body),
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(card),
 });
 
-const text = await resp.text();
-if (!resp.ok) {
-  console.error('Create failed:', resp.status, resp.statusText);
-  console.error(text);
-  process.exit(1);
-}
-
-try {
-  console.log('Created streaming playlist:');
-  console.log(JSON.stringify(JSON.parse(text), null, 2));
-} catch {
-  console.log(text);
-}
+console.log(cardId ? 'Updated streaming playlist:' : 'Created streaming playlist:');
+console.log(typeof result === 'string' ? result : JSON.stringify(result, null, 2));
