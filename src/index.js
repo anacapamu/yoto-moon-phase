@@ -26,8 +26,8 @@ async function proxyFile(req, url, { contentType, cacheControl, cf }) {
 
 function debug(req) {
   const now = new Date();
-  const { phase, index, ageDays } = getMoon(now);
   const timezone = getTimeZone(req);
+  const { phase, index, ageDays } = getMoon(now, timezone);
   const body = {
     utc: now.toISOString(),
     timezone,
@@ -44,7 +44,7 @@ function debug(req) {
 }
 
 function moonAudio(req) {
-  const { phase } = getMoon(new Date());
+  const { phase } = getMoon(new Date(), getTimeZone(req));
   console.log(`Phase: ${phase.label}`);
   return proxyFile(req, phase.audio.url, {
     contentType: 'audio/mpeg',
@@ -53,7 +53,7 @@ function moonAudio(req) {
 }
 
 function moonIcon(req) {
-  return proxyFile(req, getMoon(new Date()).phase.icon.url, {
+  return proxyFile(req, getMoon(new Date(), getTimeZone(req)).phase.icon.url, {
     contentType: 'image/png',
     cacheControl: 'public, max-age=3600',
     cf: { cacheTtl: 3600 },

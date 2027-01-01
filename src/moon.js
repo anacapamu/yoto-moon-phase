@@ -1,4 +1,5 @@
 import { PHASES } from './phases.js';
+import { localDayBounds } from './timezone.js';
 
 // Moon phase from the Sun-Moon angle, using the largest terms of the series in
 // Jean Meeus, "Astronomical Algorithms" (chapters 25 and 47). Good to about 0.1 degrees.
@@ -41,10 +42,13 @@ export function moonAngle(date) {
   return normalize(D + moon - sun);
 }
 
-// Index into PHASES (0 = new ... 7 = waning crescent). Each phase covers 45 degrees,
-// centered on its exact moment.
-export function phaseIndex(angle) {
-  return Math.round(angle / 45) % 8;
+// Index into PHASES (0 = new ... 7 = waning crescent) for a day that starts and ends at
+// these angles. New, first quarter, full and last quarter are named only on the day they
+// happen. Every other day is a crescent or gibbous.
+export function phaseIndex(startAngle, endAngle) {
+  const startQuarter = Math.floor(startAngle / 90);
+  const endQuarter = Math.floor(endAngle / 90);
+  return startQuarter === endQuarter ? startQuarter * 2 + 1 : endQuarter * 2;
 }
 
 // Approximate days since the last new moon.
@@ -52,8 +56,13 @@ export function moonAgeDays(angle) {
   return (angle / 360) * SYNODIC_DAYS;
 }
 
-export function getMoon(date) {
-  const angle = moonAngle(date);
-  const index = phaseIndex(angle);
-  return { index, phase: PHASES[index], ageDays: +moonAgeDays(angle).toFixed(2) };
+// The phase for the calendar day that contains this moment in the given time zone.
+export function getMoon(date, tz) {
+  const { start, end } = localDayBounds(date, tz);
+  const index = phaseIndex(moonAngle(start), moonAngle(end));
+  return {
+    index,
+    phase: PHASES[index],
+    ageDays: +moonAgeDays(moonAngle(date)).toFixed(2),
+  };
 }

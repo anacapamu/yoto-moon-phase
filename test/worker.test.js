@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import worker from '../src/index.js';
 import { PHASES } from '../src/phases.js';
-import { formatLocal, getTimeZone } from '../src/timezone.js';
+import { formatLocal, getTimeZone, localDayBounds } from '../src/timezone.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -75,4 +75,14 @@ test('local date and time', () => {
     localDate: '2025-04-13',
     localTime: '00:05:09',
   });
+});
+
+test('local days are the right length when the clocks change', () => {
+  const hours = (iso) => {
+    const { start, end } = localDayBounds(new Date(iso), 'America/Los_Angeles');
+    return (end - start) / 3600000;
+  };
+  assert.equal(hours('2026-03-08T20:00:00Z'), 23);
+  assert.equal(hours('2026-11-01T20:00:00Z'), 25);
+  assert.equal(hours('2026-12-31T20:00:00Z'), 24);
 });

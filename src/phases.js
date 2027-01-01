@@ -7,7 +7,7 @@ const definePhase = (key, label, audio = key) => ({
   audio: { url: audioUrl(audio) },
 });
 
-// In order through the lunar cycle, 45 degrees apart. See phaseIndex() in moon.js.
+// In order through the lunar cycle. See phaseIndex() in moon.js.
 export const PHASES = [
   definePhase('new', 'New Moon', 'new-moon'),
   definePhase('waxing-crescent', 'Waxing Crescent'),
